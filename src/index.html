@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Converter</title>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--muted:#6b7280;--line:#e3e6eb;--accent:#2563eb;--accent2:#1e4fd0;--ok:#16a34a;--err:#dc2626}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);user-select:none}
+  header{padding:18px 24px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:20px}
+  .tabs{display:flex;gap:6px}
+  button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--accent);color:#fff}
+  button:hover{background:var(--accent2)}
+  button:disabled{background:#a7b4cc;cursor:default}
+  button.ghost{background:#eef1f6;color:var(--ink)}
+  button.ghost:hover{background:#e2e7ef}
+  button.ghost:disabled{color:#9aa3b2}
+  .tab{background:#e6eaf1;color:var(--ink);padding:9px 20px}
+  .tab:hover{background:#d9dfe9}
+  .tab.active{background:var(--accent);color:#fff}
+  [hidden]{display:none!important}
+  main{display:grid;grid-template-columns:300px 1fr;gap:18px;padding:14px 24px 24px;height:calc(100% - 64px)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  select,input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;font-family:inherit}
+  input[type=range]{width:100%}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
+  .drop{border:2px dashed #b9c3d3;border-radius:12px;padding:26px 16px;text-align:center;background:#fafbfc;cursor:pointer}
+  .drop.over{border-color:var(--accent);background:#eef3ff}
+  .drop strong{font-size:15px}.drop div{color:var(--muted);font-size:13px;margin-top:5px}
+  .list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .item{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .ic{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#eef1f6}
+  .name{font-size:14px;font-weight:600;word-break:break-all;user-select:text}
+  .meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .ok{color:var(--ok);font-weight:600}.err{color:var(--err);font-weight:600}
+  .btns{display:flex;gap:6px}.btns button{padding:6px 10px;font-size:13px}
+  .bar{height:6px;background:#e8ebf0;border-radius:4px;margin-top:6px;overflow:hidden}
+  .bar>div{height:100%;background:var(--accent);transition:width .25s}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:24px}
+  .summary{font-size:13px;color:var(--muted);margin-top:10px}
+  .outbox label{margin-top:14px}
+  .outdir{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}
+  .banner{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;margin:10px 24px 0;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Media Converter</h1>
+  <div class="tabs">
+    <button class="tab active" data-tab="image">Images</button>
+    <button class="tab" data-tab="video">Videos</button>
+  </div>
+</header>
+<div class="banner" id="banner" hidden></div>
+
+<!-- ============ IMAGES ============ -->
+<main id="tab-image">
+  <section class="card">
+    <label for="ifmt">Convert to</label>
+    <select id="ifmt">
+      <option value="jpg">JPG</option>
+      <option value="jpeg">JPEG</option>
+      <option value="png">PNG</option>
+      <option value="webp">WebP</option>
+      <option value="bmp">BMP</option>
+      <option value="tiff">TIFF</option>
+      <option value="gif">GIF</option>
+      <option value="ico">ICO (icon)</option>
+      <option value="avif">AVIF</option>
+    </select>
+    <div id="qbox">
+      <label for="iq">Quality: <span id="iqv">90</span>%</label>
+      <input type="range" id="iq" min="10" max="100" value="90">
+      <div class="hint">Lower quality means a smaller file.</div>
+    </div>
+    <label>Resize (optional)</label>
+    <div class="row">
+      <input type="number" id="imw" placeholder="Max width" min="1">
+      <input type="number" id="imh" placeholder="Max height" min="1">
+    </div>
+    <div class="hint">Keeps the proportions.</div>
+    <div class="outbox"></div>
+    <div class="actions"><button class="go">Convert</button><button class="ghost stop" hidden>Stop</button></div>
+    <div class="actions" style="margin-top:8px"><button class="ghost clear">Clear list</button></div>
+    <div class="summary"></div>
+  </section>
+  <section class="card">
+    <div class="drop"><strong>Drop photos here, or click to choose</strong><div>HEIC (iPhone), JPG, PNG, WebP, BMP, GIF, TIFF, AVIF</div></div>
+    <div class="list"></div>
+  </section>
+</main>
+
+<!-- ============ VIDEOS ============ -->
+<main id="tab-video" hidden>
+  <section class="card">
+    <label>Convert to</label>
+    <select disabled><option>MP4 (plays everywhere)</option></select>
+    <label for="vmode">Method</label>
+    <select id="vmode">
+      <option value="auto">Auto: fast copy when possible</option>
+      <option value="encode">Always re-encode (most compatible)</option>
+    </select>
+    <div class="hint">Auto repackages H.264 videos in seconds instead of re-encoding them.</div>
+    <label for="vres">Max resolution (when re-encoding)</label>
+    <select id="vres">
+      <option value="0">Keep original</option>
+      <option value="1080" selected>1080p (Full HD)</option>
+      <option value="720">720p (smaller file)</option>
+      <option value="480">480p (smallest)</option>
+    </select>
+    <label for="vq">Quality (when re-encoding)</label>
+    <select id="vq">
+      <option value="20">High</option>
+      <option value="23" selected>Normal</option>
+      <option value="28">Smaller file</option>
+    </select>
+    <div class="outbox"></div>
+    <div class="actions"><button class="go">Convert</button><button class="ghost stop" hidden>Stop</button></div>
+    <div class="actions" style="margin-top:8px"><button class="ghost clear">Clear list</button></div>
+    <div class="summary"></div>
+  </section>
+  <section class="card">
+    <div class="drop"><strong>Drop videos here, or click to choose</strong><div>MOV, 3GP, AVI, WMV, MKV, WebM, M4V, MTS and more</div></div>
+    <div class="list"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const T = window.__TAURI__;
+  const invoke = (cmd, args) => T.core.invoke(cmd, args);
+  const $ = s => document.querySelector(s);
+  const IMG = ['heic','heif','jpg','jpeg','png','webp','bmp','gif','tif','tiff','ico','avif','jfif'];
+  const VID = ['mov','3gp','3g2','mp4','m4v','avi','wmv','mkv','webm','mts','m2ts','mpg','mpeg','flv'];
+  const extOf = p => (p.match(/\.([^.\\/]+)$/) || [,''])[1].toLowerCase();
+  const fmtSize = b => b < 1048576 ? (b/1024).toFixed(1)+' KB' : b < 1073741824 ? (b/1048576).toFixed(1)+' MB' : (b/1073741824).toFixed(2)+' GB';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let outDir = null;     // null = same folder as original
+  let caps = null;
+
+  // ---------- capabilities ----------
+  invoke('capabilities').then(c => {
+    caps = c;
+    if (!c.ok) { const b = $('#banner'); b.hidden = false; b.textContent = 'ffmpeg.exe was not found next to Media Converter.exe. Keep both files in the same folder.'; }
+    if (!c.webp) disableOpt('webp');
+    if (!c.avif) disableOpt('avif');
+  });
+  function disableOpt(v) { const o = document.querySelector(`#ifmt option[value=${v}]`); if (o) { o.disabled = true; o.textContent += ' (not available)'; } }
+
+  // ---------- tabs ----------
+  let active = 'image';
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+  function showTab(k) {
+    active = k;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === k));
+    $('#tab-image').hidden = k !== 'image';
+    $('#tab-video').hidden = k !== 'video';
+  }
+
+  // ---------- image options ----------
+  const ifmt = $('#ifmt');
+  ifmt.onchange = () => { $('#qbox').hidden = !['jpg','jpeg','webp','avif'].includes(ifmt.value); };
+  $('#iq').oninput = () => $('#iqv').textContent = $('#iq').value;
+
+  // ---------- output folder (shared by both tabs) ----------
+  function renderOutboxes() {
+    document.querySelectorAll('.outbox').forEach(box => {
+      box.innerHTML = `<label>Save converted files to</label>
+        <select class="outsel"><option value="same">Same folder as the original</option><option value="pick">${outDir ? 'Chosen folder' : 'Choose a folder…'}</option></select>
+        <div class="outdir">${outDir ? esc(outDir) : ''}</div>`;
+      const sel = box.querySelector('.outsel');
+      sel.value = outDir ? 'pick' : 'same';
+      sel.onchange = async () => {
+        if (sel.value === 'pick') { const d = await invoke('pick_folder'); if (d) outDir = d; }
+        else outDir = null;
+        renderOutboxes();
+      };
+    });
+  }
+  renderOutboxes();
+
+  // ---------- a converter panel (used for images and videos) ----------
+  function makePanel(kind) {
+    const root = $('#tab-' + kind);
+    const list = root.querySelector('.list'), drop = root.querySelector('.drop');
+    const go = root.querySelector('.go'), stopBtn = root.querySelector('.stop'), clear = root.querySelector('.clear');
+    const summary = root.querySelector('.summary');
+    let items = [], busy = false, stopped = false;
+
+    function add(entries) {
+      for (const e of entries) {
+        if (items.some(i => i.path === e.path)) continue;
+        items.push({ ...e, out: null, status: '', pct: null });
+      }
+      render();
+    }
+    drop.onclick = async () => add(await invoke('pick_files', { kind }));
+    clear.onclick = () => { items = []; render(); };
+    stopBtn.onclick = () => { stopped = true; invoke('cancel'); };
+
+    function render() {
+      go.disabled = busy || !items.some(i => !i.out);
+      clear.disabled = busy || !items.length;
+      stopBtn.hidden = !busy;
+      if (!items.length) { list.innerHTML = `<div class="empty">No ${kind === 'video' ? 'videos' : 'photos'} added yet.</div>`; summary.textContent = ''; return; }
+      list.innerHTML = '';
+      items.forEach((it, idx) => {
+        const d = document.createElement('div'); d.className = 'item';
+        let meta = fmtSize(it.size);
+        if (it.out) meta += ` → <span class="ok">${esc(it.out.output.split(/[\\/]/).pop())} (${fmtSize(it.out.size)})</span>${kind === 'video' ? ' · ' + esc(it.out.method) : ''}`;
+        else if (it.status) meta += ` <span class="${it.status.startsWith('Error') ? 'err' : ''}">${esc(it.status)}</span>`;
+        const bar = it.pct != null ? `<div class="bar"><div style="width:${it.pct}%"></div></div>` : '';
+        d.innerHTML = `<div class="ic">${kind === 'video' ? '🎬' : '🖼️'}</div><div><div class="name">${esc(it.name)}</div><div class="meta">${meta}</div>${bar}</div><div class="btns"></div>`;
+        const btns = d.querySelector('.btns');
+        if (it.out) { const b = document.createElement('button'); b.textContent = 'Show in folder'; b.onclick = () => invoke('show_in_folder', { path: it.out.output }); btns.appendChild(b); }
+        if (!busy) { const r = document.createElement('button'); r.className = 'ghost'; r.textContent = '✕'; r.title = 'Remove from list'; r.onclick = () => { items.splice(idx, 1); render(); }; btns.appendChild(r); }
+        list.appendChild(d);
+      });
+      const done = items.filter(i => i.out);
+      if (done.length) {
+        const before = done.reduce((s, i) => s + i.size, 0), after = done.reduce((s, i) => s + i.out.size, 0);
+        summary.textContent = `${done.length} of ${items.length} converted · ${fmtSize(before)} → ${fmtSize(after)}`;
+      } else summary.textContent = `${items.length} file(s) ready`;
+    }
+
+    function job(it) {
+      if (kind === 'video') return {
+        input: it.path, kind, format: 'mp4', mode: $('#vmode').value,
+        res: +$('#vres').value, crf: +$('#vq').value, outDir,
+      };
+      return {
+        input: it.path, kind, format: ifmt.value, quality: +$('#iq').value,
+        maxW: +$('#imw').value || null, maxH: +$('#imh').value || null, outDir,
+      };
+    }
+
+    go.onclick = async () => {
+      busy = true; stopped = false; render();
+      for (const it of items) {
+        if (stopped) break;
+        if (it.out) continue;
+        it.status = kind === 'video' ? 'Starting…' : 'Converting…'; it.pct = kind === 'video' ? 0 : null; render();
+        const ch = new T.core.Channel();
+        let last = 0;
+        ch.onmessage = (p) => {
+          const now = Date.now(); if (now - last < 200) return; last = now;
+          it.pct = p.percent; it.status = `${p.stage}… ${Math.round(p.percent)}%`; render();
+        };
+        try {
+          it.out = await invoke('convert', { job: job(it), onProgress: ch });
+          it.status = ''; it.pct = null;
+        } catch (e) {
+          it.pct = null;
+          it.status = stopped ? 'Stopped' : 'Error: ' + e;
+        }
+        render();
+      }
+      busy = false; render();
+    };
+
+    render();
+    return { add, drop };
+  }
+
+  const panels = { image: makePanel('image'), video: makePanel('video') };
+
+  // ---------- drag and drop from File Explorer ----------
+  T.webview.getCurrentWebview().onDragDropEvent(async (ev) => {
+    const p = ev.payload, d = panels[active].drop;
+    if (p.type === 'enter' || p.type === 'over') d.classList.add('over');
+    else d.classList.remove('over');
+    if (p.type !== 'drop') return;
+    const files = await invoke('file_info', { paths: p.paths });
+    const imgs = files.filter(f => IMG.includes(extOf(f.name)));
+    const vids = files.filter(f => VID.includes(extOf(f.name)));
+    if (imgs.length) panels.image.add(imgs);
+    if (vids.length) panels.video.add(vids);
+    // jump to the tab that received files
+    if (vids.length && !imgs.length) showTab('video');
+    else if (imgs.length && !vids.length) showTab('image');
+  });
+})();
+</script>
+</body>
+</html>

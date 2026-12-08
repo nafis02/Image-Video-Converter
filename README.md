@@ -4,6 +4,9 @@ A small Windows app for converting crew photos and videos. Everything runs offli
 
 - **Images:** HEIC (iPhone), JPG, PNG, WebP, BMP, GIF, TIFF, AVIF → JPG, JPEG, PNG, WebP, BMP, TIFF, GIF, ICO, AVIF
 - **Videos:** MOV, 3GP, AVI, WMV, MKV, WebM, M4V, MTS and more → MP4 (H.264 + AAC)
+- **AI Enhance for photos:** sharper, 2× or 4× bigger photos using [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) on the graphics chip
+- **Video Enhance:** noise reduction, sharpening, and upscaling of small videos (like 3GP) to 720p
+- **Best quality mode** for videos, and automatic color fix for HDR videos from newer iPhones
 - Converted files are saved next to the originals, or in a folder you choose.
 
 Built with Rust and [Tauri](https://tauri.app). The actual conversion is done by a bundled copy of [FFmpeg](https://ffmpeg.org).
@@ -17,7 +20,7 @@ Built with Rust and [Tauri](https://tauri.app). The actual conversion is done by
 
 Inside you'll find:
 
-- `Media-Converter-Portable.zip`: unzip anywhere and run **Media Converter.exe**. No install needed. Keep `ffmpeg.exe` in the same folder.
+- `Media-Converter-Portable.zip`: unzip anywhere and run **Media Converter.exe**. No install needed. Keep `ffmpeg.exe` and the `realesrgan` folder next to it.
 - `Media-Converter-Setup.exe`: a normal installer that adds a Start menu shortcut.
 
 Every time you change a file in the repository, GitHub builds a new version automatically.
@@ -47,6 +50,10 @@ src-tauri/tauri.conf.json app name, window size, icon, bundled ffmpeg
 .github/workflows/        automatic Windows build on GitHub
 ```
 
-## License note
+## License
 
-FFmpeg builds that include x264 are GPL-licensed. That's fine for using the app inside your company. If you ever sell or publicly distribute the app, check FFmpeg's license terms first.
+This project is open source under the **GNU General Public License v3.0** (see `LICENSE`).
+
+The Windows builds include FFmpeg (GPL build), which is © the FFmpeg developers and licensed under the GPL. FFmpeg source code: https://ffmpeg.org/download.html. The exact build used is downloaded in `.github/workflows/build.yml`.
+
+AI photo enhancement uses [Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang et al., licensed under the BSD 3-Clause License.
